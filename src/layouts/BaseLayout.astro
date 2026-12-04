@@ -558,6 +558,60 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
         return elements;
       }
 
+      // Native group animations tween width/height, which runs on the main thread
+      // and drops frames in Safari. Rewrite them to a fixed size plus a scale
+      // transform so the whole morph runs on the compositor.
+      // Modes must match the image-sizing rules in global.css (View Transitions API).
+      const FILL_GROUPS = new Set(["nav-pill", "portrait-photo"]);
+      const HEIGHT_GROUPS = new Set(["vt-article-meta"]);
+      const SKIP_GROUPS = new Set(["root", "topbar"]);
+
+      function promoteGroupsToTransforms() {
+        if (
+          typeof KeyframeEffect === "undefined" ||
+          typeof KeyframeEffect.prototype.setKeyframes !== "function"
+        ) {
+          return;
+        }
+        for (const animation of document.getAnimations()) {
+          const effect = animation.effect as KeyframeEffect | null;
+          if (!effect || effect.target !== document.documentElement) continue;
+          const pseudo = effect.pseudoElement;
+          const match = pseudo && /^::view-transition-group\((.+)\)$/.exec(pseudo);
+          if (!match) continue;
+          const name = match[1];
+          if (SKIP_GROUPS.has(name)) continue;
+
+          try {
+            const frames = effect.getKeyframes();
+            if (frames.length !== 2) continue;
+            const [from, to] = frames as Array<Record<string, any>>;
+            const oldW = parseFloat(from.width);
+            const oldH = parseFloat(from.height);
+            const newW = parseFloat(to.width);
+            const newH = parseFloat(to.height);
+            if (
+              !from.transform || !to.transform || to.transform === "none" ||
+              ![oldW, oldH, newW, newH].every((n) => Number.isFinite(n) && n > 0)
+            ) {
+              continue;
+            }
+            if (oldW === newW && oldH === newH) continue;
+
+            let sx = oldW / newW;
+            let sy = oldH / newH;
+            if (HEIGHT_GROUPS.has(name)) sx = sy;
+            else if (!FILL_GROUPS.has(name)) sy = sx;
+
+            const size = { width: `${newW}px`, height: `${newH}px`, transformOrigin: "0 0" };
+            effect.setKeyframes([
+              { offset: 0, easing: from.easing, ...size, transform: `${from.transform} scale(${sx}, ${sy})` },
+              { offset: 1, easing: to.easing, ...size, transform: `${to.transform} scale(1, 1)` }
+            ]);
+          } catch {}
+        }
+      }
+
       function hideScrollBlurs() {
         const blurTop = document.getElementById("scroll-blur-top");
         const blurBottom = document.getElementById("scroll-blur-bottom");
@@ -670,6 +724,7 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
         document.addEventListener("astro:before-swap", ({ signal, viewTransition }) => {
           const restore = () => restoreScrollEffects(signal);
           viewTransition.finished.then(restore, restore);
+          viewTransition.ready.then(promoteGroupsToTransforms).catch(() => {});
         });
 
         document.addEventListener("keydown", (e) => {
@@ -691,6 +746,8 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
 
       document.addEventListener("astro:after-swap", () => {
         setActiveNav();
+        // Wrap code blocks before the new-state snapshot, so layout does not shift mid-transition.
+        initCodeCopyButtons();
       });
 
       document.addEventListener("astro:page-load", () => {

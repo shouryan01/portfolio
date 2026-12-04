@@ -209,6 +209,8 @@ button {
   animation: 180ms var(--ease-out-expo) both fadeInRoot;
 }
 
+/* Image sizing per group. Keep in sync with FILL_GROUPS / HEIGHT_GROUPS in
+   BaseLayout.astro, which rewrites group animations to transform-only. */
 ::view-transition-old(portrait-photo),
 ::view-transition-new(portrait-photo) {
   width: 100%;
