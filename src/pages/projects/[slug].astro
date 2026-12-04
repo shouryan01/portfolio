@@ -25,7 +25,7 @@ const { Content } = await render(project);
 
   <article>
     <header class="article-header">
-      <h1 class="article-title" style="view-transition-name: vt-project-title">{project.data.title}</h1>
+      <h1 class="article-title" data-vt-element="vt-project-title">{project.data.title}</h1>
       <div class="article-meta">
         <span>{project.data.year}</span>
         {project.data.liveUrl && (
