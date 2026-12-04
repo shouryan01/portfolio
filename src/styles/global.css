@@ -69,10 +69,10 @@
 }
 
 html {
+  background-color: var(--bg);
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
   scroll-behavior: smooth;
   interpolate-size: allow-keywords;
   scrollbar-gutter: stable;
@@ -147,21 +147,72 @@ button {
 /* ==========================================================================
    View Transitions API
    ========================================================================== */
-@view-transition {
-  navigation: auto;
+::view-transition {
+  background: var(--bg);
 }
 
 ::view-transition-group(*) {
-  animation-duration: 240ms;
+  animation-duration: 260ms;
+  animation-timing-function: var(--ease-out-expo);
+}
+
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 260ms;
   animation-timing-function: var(--ease-out-expo);
 }
 
 ::view-transition-old(root) {
-  animation: 120ms var(--ease-snappy) both fadeOutRoot;
+  animation: 180ms ease-out both fadeOutRoot;
+  mix-blend-mode: normal;
 }
 
 ::view-transition-new(root) {
+  animation: 220ms var(--ease-out-expo) both fadeInRoot;
+  mix-blend-mode: normal;
+}
+
+::view-transition-group(topbar) {
+  animation: none;
+  z-index: 3;
+}
+
+::view-transition-old(topbar) {
+  display: none;
+}
+
+::view-transition-new(topbar) {
+  animation: none;
+}
+
+::view-transition-group(nav-pill) {
+  animation-duration: 280ms;
+  animation-timing-function: var(--ease-spring);
+  z-index: 2;
+}
+
+::view-transition-old(nav-pill):not(:only-child) {
+  display: none;
+}
+
+::view-transition-new(nav-pill):not(:only-child) {
+  animation: none;
+  width: 100%;
+  height: 100%;
+}
+
+::view-transition-old(nav-pill):only-child {
+  animation: 140ms ease both fadeOutRoot;
+}
+
+::view-transition-new(nav-pill):only-child {
   animation: 180ms var(--ease-out-expo) both fadeInRoot;
+}
+
+::view-transition-old(portrait-photo),
+::view-transition-new(portrait-photo) {
+  width: 100%;
+  height: 100%;
 }
 
 @keyframes fadeOutRoot {
@@ -195,23 +246,19 @@ button {
 }
 
 .nav-bg-pill {
+  display: none;
   position: absolute;
-  top: 0;
-  left: 0;
-  height: 100%;
+  inset: 0;
   border-radius: 7px;
   background-color: var(--bg-pill);
   z-index: -1;
   pointer-events: none;
-  opacity: 0;
-  transition:
-    transform 280ms var(--ease-spring),
-    width 280ms var(--ease-spring),
-    opacity 160ms ease;
+  transition: transform 240ms var(--ease-spring);
 }
 
-.vt-portrait-shared {
-  view-transition-name: portrait-photo;
+.nav-link.active .nav-bg-pill {
+  display: block;
+  view-transition-name: nav-pill;
 }
 
 /* ==========================================================================
@@ -246,7 +293,10 @@ button {
   animation-delay: calc(var(--d, 0) * var(--reveal-stagger));
 }
 
-.reveal.revealed {
+.reveal.revealed,
+[data-vt-swap="true"] .reveal,
+[data-vt-swap="true"] .prose pre,
+[data-vt-swap="true"] .photo-placeholder {
   opacity: 1;
   filter: none;
   transform: none;
@@ -314,6 +364,7 @@ button {
 }
 
 .nav-link.active {
+  isolation: isolate;
   color: var(--fg);
   font-weight: 500;
 }
@@ -871,7 +922,8 @@ details.archive-details[open] .archive-chevron {
   height: 1.5px;
   background: var(--fg);
   transform-origin: 0 50%;
-  transform: scaleX(0);
+  transform: scale3d(0, 1, 1);
+  will-change: transform;
   z-index: 60;
   pointer-events: none;
 }
@@ -885,7 +937,7 @@ details.archive-details[open] .archive-chevron {
 
 @keyframes scrollProgress {
   to {
-    transform: scaleX(1);
+    transform: scale3d(1, 1, 1);
   }
 }
 
@@ -894,83 +946,58 @@ details.archive-details[open] .archive-chevron {
   position: fixed;
   left: 0;
   right: 0;
-  height: 112px;
+  height: 96px;
   pointer-events: none;
   z-index: 35;
   opacity: 0;
   visibility: hidden;
-  isolation: isolate;
-  transform: translate3d(0, 0, 0);
+  background: linear-gradient(
+    var(--blur-direction),
+    color-mix(in srgb, var(--bg) 12%, transparent) 0%,
+    transparent 65%
+  );
   transition: opacity 150ms ease, visibility 0s linear 150ms;
 }
 
 .scroll-blur-top {
+  --blur-direction: to bottom;
   top: 0;
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--bg) 14%, transparent) 0%,
-    transparent 65%
-  );
 }
 
 .scroll-blur-bottom {
+  --blur-direction: to top;
   bottom: 0;
-  background: linear-gradient(
-    to top,
-    color-mix(in srgb, var(--bg) 14%, transparent) 0%,
-    transparent 65%
-  );
 }
 
 .blur-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  contain: strict;
-  transform: translate3d(0, 0, 0);
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
+  -webkit-backdrop-filter: var(--blur-filter);
+  backdrop-filter: var(--blur-filter);
+  -webkit-mask-image: linear-gradient(var(--blur-direction), var(--blur-mask-stops));
+  mask-image: linear-gradient(var(--blur-direction), var(--blur-mask-stops));
 }
 
-/* Progressive Liquid Glass Blur (3 lightweight layers for smooth WebKit compositing) */
-.scroll-blur-top .blur-layer:nth-child(1) {
-  -webkit-backdrop-filter: blur(1.5px);
-  backdrop-filter: blur(1.5px);
-  -webkit-mask-image: linear-gradient(to bottom, black 0%, black 55%, transparent 100%);
-  mask-image: linear-gradient(to bottom, black 0%, black 55%, transparent 100%);
-}
-.scroll-blur-top .blur-layer:nth-child(2) {
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
-  -webkit-mask-image: linear-gradient(to bottom, black 0%, black 32%, transparent 70%);
-  mask-image: linear-gradient(to bottom, black 0%, black 32%, transparent 70%);
-}
-.scroll-blur-top .blur-layer:nth-child(3) {
-  -webkit-backdrop-filter: blur(9px);
-  backdrop-filter: blur(9px);
-  -webkit-mask-image: linear-gradient(to bottom, black 0%, black 12%, transparent 40%);
-  mask-image: linear-gradient(to bottom, black 0%, black 12%, transparent 40%);
+/* Stronger layers cover progressively less of the viewport edge. */
+.blur-layer:nth-child(1) {
+  --blur-filter: blur(1px);
+  --blur-mask-stops: black 0%, black 60%, transparent 100%;
 }
 
-.scroll-blur-bottom .blur-layer:nth-child(1) {
-  -webkit-backdrop-filter: blur(1.5px);
-  backdrop-filter: blur(1.5px);
-  -webkit-mask-image: linear-gradient(to top, black 0%, black 55%, transparent 100%);
-  mask-image: linear-gradient(to top, black 0%, black 55%, transparent 100%);
+.blur-layer:nth-child(2) {
+  --blur-filter: blur(3px);
+  --blur-mask-stops: black 0%, black 42%, transparent 78%;
 }
-.scroll-blur-bottom .blur-layer:nth-child(2) {
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
-  -webkit-mask-image: linear-gradient(to top, black 0%, black 32%, transparent 70%);
-  mask-image: linear-gradient(to top, black 0%, black 32%, transparent 70%);
+
+.blur-layer:nth-child(3) {
+  --blur-filter: blur(6px);
+  --blur-mask-stops: black 0%, black 24%, transparent 56%;
 }
-.scroll-blur-bottom .blur-layer:nth-child(3) {
-  -webkit-backdrop-filter: blur(9px);
-  backdrop-filter: blur(9px);
-  -webkit-mask-image: linear-gradient(to top, black 0%, black 12%, transparent 40%);
-  mask-image: linear-gradient(to top, black 0%, black 12%, transparent 40%);
+
+.blur-layer:nth-child(4) {
+  --blur-filter: blur(12px) saturate(140%);
+  --blur-mask-stops: black 0%, black 10%, transparent 34%;
 }
 
 .scroll-blur-top.visible,
@@ -983,7 +1010,7 @@ details.archive-details[open] .archive-chevron {
 @media (max-width: 640px) {
   .scroll-blur-top,
   .scroll-blur-bottom {
-    height: 64px;
+    height: 72px;
   }
 }
 
@@ -1191,7 +1218,6 @@ details.archive-details[open] .archive-chevron {
   justify-content: center;
   font-size: 0.8125rem;
   color: var(--fg-muted);
-  view-transition-name: footer;
 }
 
 .footer-links {
@@ -1200,6 +1226,10 @@ details.archive-details[open] .archive-chevron {
   align-items: center;
   justify-content: center;
   gap: 18px;
+}
+
+.footer-links button.inline-link {
+  font: inherit;
 }
 
 .footer-links a,

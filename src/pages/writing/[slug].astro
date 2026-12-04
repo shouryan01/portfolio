@@ -46,8 +46,8 @@ const blogPostingJsonLd = {
 
   <article>
     <header class="article-header">
-      <h1 class="article-title" style="view-transition-name: vt-article-title">{post.data.title}</h1>
-      <div class="article-meta" style="view-transition-name: vt-article-meta">
+      <h1 class="article-title" data-vt-element="vt-article-title">{post.data.title}</h1>
+      <div class="article-meta" data-vt-element="vt-article-meta">
         <time datetime={post.data.date.toISOString()}>{formatFullDate(post.data.date)}</time>
       </div>
     </header>

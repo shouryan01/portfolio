@@ -5,11 +5,11 @@ interface Props {
 
 const { large = false } = Astro.props;
 const cls = large
-  ? "photo-placeholder photo-placeholder--large vt-portrait-shared"
-  : "photo-placeholder vt-portrait-shared";
+  ? "photo-placeholder photo-placeholder--large"
+  : "photo-placeholder";
 ---
 
-<div class={cls} aria-label="Portrait photo placeholder">
+<div class={cls} data-vt-element="portrait-photo" aria-label="Portrait photo placeholder">
   <svg
     viewBox="0 0 24 24"
     fill="none"
