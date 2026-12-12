@@ -1,8 +1,9 @@
 ---
+import { siteConfig } from "../site.config";
 import BaseLayout from "../layouts/BaseLayout.astro";
 ---
 
-<BaseLayout title="404 — Shouryan Nikam" description="Page not found." hideFooter>
+<BaseLayout title={`404 — ${siteConfig.name}`} description="Page not found." hideFooter>
   <section class="not-found">
     <div id="nf-stage" class="nf-stage reveal" style="--d:0" title="Move cursor or click">
       <svg class="nf-svg" viewBox="0 0 180 64" aria-hidden="true">

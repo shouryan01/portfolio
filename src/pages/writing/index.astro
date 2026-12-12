@@ -19,16 +19,16 @@ const archiveYears = [...new Set(archiveArticles.map((a) => getYear(a.data.date)
 const defaultArchiveYear = archiveYears[0];
 ---
 
-<BaseLayout title="Writing — Shouryan Nikam">
+<BaseLayout title={`Writing — ${siteConfig.name}`}>
   <section class="section">
     <h1 class="hero-title reveal" style="--d:0" data-vt-element="writing-heading">Writing</h1>
-    <p class="hero-subtitle reveal" style="--d:1; margin-bottom: 28px;">
-      Essays and notes on interfaces, engineering, and craft.
-    </p>
+    {siteConfig.writing.intro && (
+      <p class="hero-subtitle reveal" style="--d:1; margin-bottom: 28px;">{siteConfig.writing.intro}</p>
+    )}
 
-    <div class="section-header reveal" style="--d:2">
+    {currentArticles.length > 0 && <div class="section-header reveal" style="--d:2">
       <h2 class="section-title">{CURRENT_YEAR}</h2>
-    </div>
+    </div>}
 
     <div class="list-group reveal" style="--d:3">
       {currentArticles.map((a) => (

@@ -18,7 +18,7 @@ export const GET: APIRoute = async ({ site }) => {
     "",
     `> ${siteConfig.tagline}`,
     "",
-    siteConfig.about.bio,
+    ...(siteConfig.about.bio ? [siteConfig.about.bio] : []),
     "",
     "## Links",
     "",
@@ -30,13 +30,13 @@ export const GET: APIRoute = async ({ site }) => {
     `- [GitHub](${siteConfig.links.github})`,
     `- [LinkedIn](${siteConfig.links.linkedin})`,
     "",
-    "## Projects",
+    ...(projects.length ? ["## Projects"] : []),
     "",
     ...projects.map(
       (p) => `- [${p.data.title}](${baseUrl}/projects/${p.id}) (${p.data.year}): ${p.data.desc}`
     ),
     "",
-    "## Writing",
+    ...(writing.length ? ["## Writing"] : []),
     "",
     ...writing.map((post) => {
       const isoDate = post.data.date.toISOString().slice(0, 10);
@@ -45,7 +45,7 @@ export const GET: APIRoute = async ({ site }) => {
     ""
   ];
 
-  return new Response(lines.join("\n"), {
+  return new Response(lines.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd() + "\n", {
     headers: {
       "Content-Type": "text/plain; charset=utf-8"
     }

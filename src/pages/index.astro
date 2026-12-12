@@ -1,7 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import PhotoPlaceholder from "../components/PhotoPlaceholder.astro";
+import Portrait from "../components/Portrait.astro";
 import { siteConfig } from "../site.config";
 import { formatMonthYear, getYear } from "../utils/date";
 
@@ -29,56 +29,54 @@ const personJsonLd = {
       <h1 class="hero-title reveal" style="--d:0">
         {siteConfig.tagline}
       </h1>
-      <p class="hero-subtitle reveal" style="--d:1">
-        Placeholder bio — building fast, calm interfaces and AI-native tools.
-        Explore open-source work on{" "}
-        <a href={siteConfig.links.github} target="_blank" rel="noreferrer" class="inline-link">GitHub</a>{" "}
-        or photos on{" "}
-        <a href={siteConfig.links.photos} target="_blank" rel="noreferrer" class="inline-link">photos.shouryannikam.com</a>.
-      </p>
+      {siteConfig.home.intro && <p class="hero-subtitle reveal" style="--d:1">{siteConfig.home.intro}</p>}
     </div>
 
-    <a href="/about" class="reveal" style="--d:1" title="About me">
-      <PhotoPlaceholder />
-    </a>
+    {siteConfig.portrait && <a href="/about" class="reveal" style="--d:1" title="About me">
+      <Portrait />
+    </a>}
   </section>
 
-  <section class="section reveal" style="--d:2;">
-    <div class="section-header">
-      <h2 class="section-title">
-        <span class="section-badge">W</span>
-        <span style="display: inline-block;" data-vt-element="writing-heading">Writing</span>
-      </h2>
-      <a href="/writing" class="section-action">All writing →</a>
-    </div>
-    <div class="list-group">
-      {recentArticles.map((a) => (
-        <a href={`/writing/${a.id}`} class="list-row">
-          <div class="row-main">
-            <span class="row-title">{a.data.title}</span>
-          </div>
-          <span class="row-meta">{formatMonthYear(a.data.date)}</span>
-        </a>
-      ))}
-    </div>
-  </section>
+  {recentArticles.length > 0 && (
+    <section class="section reveal" style="--d:2;">
+      <div class="section-header">
+        <h2 class="section-title">
+          <span class="section-badge">W</span>
+          <span style="display: inline-block;" data-vt-element="writing-heading">Writing</span>
+        </h2>
+        <a href="/writing" class="section-action">All writing →</a>
+      </div>
+      <div class="list-group">
+        {recentArticles.map((a) => (
+          <a href={`/writing/${a.id}`} class="list-row">
+            <div class="row-main">
+              <span class="row-title">{a.data.title}</span>
+            </div>
+            <span class="row-meta">{formatMonthYear(a.data.date)}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
 
-  <section class="section reveal" style="--d:3;">
-    <div class="section-header">
-      <h2 class="section-title">
-        <span class="section-badge">P</span>
-        <span style="display: inline-block;" data-vt-element="projects-heading">Projects</span>
-      </h2>
-      <a href="/projects" class="section-action">All projects →</a>
-    </div>
-    <div class="list-group">
-      {projects.map((p) => (
-        <a href={`/projects/${p.id}`} class="list-row">
-          <div class="row-main">
-            <span class="row-title">{p.data.title}</span>
-          </div>
-        </a>
-      ))}
-    </div>
-  </section>
+  {projects.length > 0 && (
+    <section class="section reveal" style="--d:3;">
+      <div class="section-header">
+        <h2 class="section-title">
+          <span class="section-badge">P</span>
+          <span style="display: inline-block;" data-vt-element="projects-heading">Projects</span>
+        </h2>
+        <a href="/projects" class="section-action">All projects →</a>
+      </div>
+      <div class="list-group">
+        {projects.map((p) => (
+          <a href={`/projects/${p.id}`} class="list-row">
+            <div class="row-main">
+              <span class="row-title">{p.data.title}</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
 </BaseLayout>

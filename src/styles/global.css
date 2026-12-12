@@ -298,7 +298,7 @@ button {
 .reveal.revealed,
 [data-vt-swap="true"] .reveal,
 [data-vt-swap="true"] .prose pre,
-[data-vt-swap="true"] .photo-placeholder {
+[data-vt-swap="true"] .portrait {
   opacity: 1;
   filter: none;
   transform: none;
@@ -498,7 +498,7 @@ button {
 }
 
 /* ==========================================================================
-   Hero & Shared Photo Placeholder
+   Hero & Shared Photo
    ========================================================================== */
 .hero {
   display: grid;
@@ -589,8 +589,9 @@ button {
   }
 }
 
-/* Portrait Photo Placeholder (morphs to About page) */
-.photo-placeholder {
+/* Portrait Photo (morphs to About page) */
+.portrait {
+  object-fit: cover;
   width: 108px;
   height: 128px;
   border-radius: 12px;
@@ -608,36 +609,20 @@ button {
   flex-shrink: 0;
 }
 
-.photo-placeholder::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 35% 28%, var(--bg-hover), transparent 70%);
-  pointer-events: none;
-}
-
-.photo-placeholder:hover {
+.portrait:hover {
   border-color: var(--border-strong);
   transform: translateY(-2px);
 }
 
-.photo-placeholder:active {
+.portrait:active {
   transform: scale(0.97);
 }
 
-.photo-placeholder svg {
-  width: 24px;
-  height: 24px;
-  opacity: 0.55;
+.about-hero > :only-child,
+.hero > :only-child {
+  grid-column: 1 / -1;
 }
 
-.photo-placeholder span {
-  font-family: var(--font-mono);
-  font-size: 0.65rem;
-  letter-spacing: 0.02em;
-}
-
-/* Larger Portrait on About Page */
 .about-hero {
   display: grid;
   grid-template-columns: 168px 1fr;
@@ -654,7 +639,7 @@ button {
   }
 }
 
-.photo-placeholder--large {
+.portrait--large {
   width: 168px;
   height: 204px;
   border-radius: 14px;
@@ -1212,6 +1197,9 @@ details.archive-details[open] .archive-chevron {
    Centered Footer & Toast
    ========================================================================== */
 .footer {
+  /* Keep contact controls above the fixed scroll blur (z-index 35). */
+  position: relative;
+  z-index: 36;
   margin-top: 64px;
   padding-top: 24px;
   border-top: 1px solid var(--border);
@@ -1310,7 +1298,7 @@ details.archive-details[open] .archive-chevron {
 }
 
 .prose pre,
-.photo-placeholder {
+.portrait {
   animation: fadeLiftIn 360ms var(--ease-out-expo) both;
 }
 
@@ -1415,7 +1403,7 @@ details.archive-details[open] .archive-chevron {
 
 @media (prefers-reduced-motion: reduce) {
   .prose pre,
-  .photo-placeholder {
+  .portrait {
     animation: none;
   }
   .check-path {

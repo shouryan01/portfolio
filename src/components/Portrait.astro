@@ -1,0 +1,16 @@
+---
+import { siteConfig } from "../site.config";
+
+interface Props {
+  large?: boolean;
+}
+
+const { large = false } = Astro.props;
+---
+
+<img
+  class:list={["portrait", { "portrait--large": large }]}
+  data-vt-element="portrait-photo"
+  src={siteConfig.portrait}
+  alt={siteConfig.name}
+/>

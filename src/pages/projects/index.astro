@@ -1,16 +1,17 @@
 ---
+import { siteConfig } from "../../site.config";
 import { getCollection } from "astro:content";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 
 const projects = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
 ---
 
-<BaseLayout title="Projects — Shouryan Nikam">
+<BaseLayout title={`Projects — ${siteConfig.name}`}>
   <section class="section">
     <h1 class="hero-title reveal" style="--d:0" data-vt-element="projects-heading">Projects</h1>
-    <p class="hero-subtitle reveal" style="--d:1; margin-bottom: 28px;">
-      Placeholder overview of selected software, experiments, and tools.
-    </p>
+    {siteConfig.projects.intro && (
+      <p class="hero-subtitle reveal" style="--d:1; margin-bottom: 28px;">{siteConfig.projects.intro}</p>
+    )}
 
     <div class="list-group reveal" style="--d:2">
       {projects.map((p) => (
