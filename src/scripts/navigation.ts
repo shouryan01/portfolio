@@ -89,13 +89,24 @@ export function initNavMagnet() {
 const shortcuts = new Map([["h", "/"], ["p", "/projects"], ["w", "/writing"], ["a", "/about"]]);
 
 export function bindShortcuts(navigate: (path: string) => void, toggleTheme: () => void) {
+  // A keyboard shortcut can make a previously clicked link match :focus-visible.
+  let clickedLink: HTMLAnchorElement | null = null;
+  document.addEventListener("click", (event) => {
+    const link = event.target instanceof Element ? event.target.closest("a") : null;
+    clickedLink = event.detail > 0 && link === document.activeElement ? link : null;
+  }, true);
+  document.addEventListener("focusout", () => { clickedLink = null; });
+
   document.addEventListener("keydown", (e) => {
     if (e.defaultPrevented || e.repeat || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
     const active = document.activeElement;
     if (active instanceof HTMLElement && (active.isContentEditable || active.matches("input, textarea, select"))) return;
 
     const key = e.key.toLowerCase();
-    if (key === "t") return toggleTheme();
+    if (key === "t") {
+      if (clickedLink && active === clickedLink) clickedLink.blur();
+      return toggleTheme();
+    }
     const path = shortcuts.get(key);
     if (!path || path === (location.pathname.replace(/\/+$/, "") || "/")) return;
     if (active instanceof HTMLElement && active.closest(".topbar")) active.blur();
