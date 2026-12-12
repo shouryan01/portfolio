@@ -11,7 +11,7 @@
     "run_worker_first": true
   },
   "routes": [
-    { "pattern": "shouryannikam.com", "custom_domain": true },
-    { "pattern": "www.shouryannikam.com", "custom_domain": true }
+    { "pattern": "shouryannikam.com/*", "zone_name": "shouryannikam.com" },
+    { "pattern": "www.shouryannikam.com/*", "zone_name": "shouryannikam.com" }
   ]
 }
