@@ -19,6 +19,16 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       </svg>
       <span id="nf-hint" class="nf-hint">nothing at this url</span>
     </div>
+
+    <div class="nf-actions reveal" style="--d:1">
+      <a href="/" class="back-link" style="margin-bottom: 0;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="9 10 4 15 9 20" />
+          <path d="M20 4v7a4 4 0 0 1-4 4H4" />
+        </svg>
+        Back home
+      </a>
+    </div>
   </section>
 </BaseLayout>
 
@@ -98,10 +108,11 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     const eyeL = document.getElementById("nf-eye-l");
     const eyeR = document.getElementById("nf-eye-r");
     const hint = document.getElementById("nf-hint");
+    const isTouch = window.matchMedia("(hover: none)").matches;
     const hints = [
       "nothing at this url",
       "still looking...",
-      "Hit h on keyboard",
+      isTouch ? "tap back home below" : "Hit h on keyboard",
       "404 · lost in transit"
     ];
     let hintIdx = 0;
@@ -128,19 +139,27 @@ import BaseLayout from "../layouts/BaseLayout.astro";
       if (!raf) raf = requestAnimationFrame(tick);
     }
 
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const controller = new AbortController();
+    document.addEventListener("astro:before-swap", () => {
+      controller.abort();
+      cancelAnimationFrame(raf);
+    }, { once: true });
+
     window.addEventListener("pointermove", (e) => {
-      if (!document.body.contains(stage)) return;
+      if (reducedMotion.matches) return;
       const r = stage.getBoundingClientRect();
       const nx = (e.clientX - (r.left + r.width / 2)) / (window.innerWidth * 0.4);
       const ny = (e.clientY - (r.top + r.height / 2)) / (window.innerHeight * 0.4);
       tx = Math.max(-1, Math.min(1, nx));
       ty = Math.max(-1, Math.min(1, ny));
       kick();
-    });
+    }, { signal: controller.signal });
 
     stage.addEventListener("click", () => {
       hintIdx = (hintIdx + 1) % hints.length;
       if (hint) hint.textContent = hints[hintIdx];
+      if (reducedMotion.matches) return;
       stage.animate(
         [
           { transform: "scale(1)" },
