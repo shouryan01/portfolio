@@ -1,0 +1,17 @@
+{
+  "name": "portfolio",
+  "compatibility_date": "2026-11-18",
+  "workers_dev": true,
+  "preview_urls": true,
+  "main": "worker.js",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": true
+  },
+  "routes": [
+    { "pattern": "shouryannikam.com", "custom_domain": true },
+    { "pattern": "www.shouryannikam.com", "custom_domain": true }
+  ]
+}

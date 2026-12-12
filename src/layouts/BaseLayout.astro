@@ -173,59 +173,9 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
 
     <script>
       import { navigate } from "astro:transitions/client";
-
-      function getTheme(): string {
-        return document.documentElement.getAttribute("data-theme") || "light";
-      }
-
-      let lastRenderedTheme = "";
-
-      function updateFavicon(theme: string) {
-        const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-        if (!link) return;
-        const isDark = theme === "dark";
-        const bg = isDark ? "%23111111" : "%23ffffff";
-        const stroke = isDark ? "%232e2e33" : "%23d4d4d8";
-        const fg = isDark ? "%23ededed" : "%23111111";
-        link.href = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='1' y='1' width='30' height='30' rx='7.5' fill='${bg}' stroke='${stroke}' stroke-width='1.5'/><text x='50%25' y='53%25' dominant-baseline='middle' text-anchor='middle' fill='${fg}' font-family='Inter,-apple-system,sans-serif' font-size='21' font-weight='600'>S</text></svg>`;
-      }
-
-      function updateThemeColor(theme: string) {
-        const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-        if (meta) {
-          const nextColor = theme === "dark" ? "#0a0a0a" : "#ffffff";
-          if (meta.content !== nextColor) meta.content = nextColor;
-        }
-      }
-
-      function renderThemeIcon(force = false) {
-        const btn = document.getElementById("theme-btn");
-        const theme = getTheme();
-        const themeChanged = force || theme !== lastRenderedTheme;
-        if (themeChanged) {
-          updateThemeColor(theme);
-          updateFavicon(theme);
-        }
-        if (!btn) {
-          lastRenderedTheme = theme;
-          return;
-        }
-        if (!themeChanged && btn.childElementCount > 0) return;
-        lastRenderedTheme = theme;
-        const dark = theme === "dark";
-        btn.innerHTML = dark
-          ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`
-          : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
-      }
-
-      function toggleTheme() {
-        const next = getTheme() === "dark" ? "light" : "dark";
-        document.documentElement.setAttribute("data-theme", next);
-        try {
-          localStorage.setItem("theme", next);
-        } catch {}
-        renderThemeIcon(true);
-      }
+      import { renderThemeIcon, toggleTheme } from "../scripts/theme";
+      import { bindShortcuts, cancelNavMagnet, initNavMagnet, setActiveNav } from "../scripts/navigation";
+      import { measureScrollMetrics, scheduleScrollFrame, pauseScrollEffects, restoreScrollEffects } from "../scripts/scroll";
 
       async function copyText(text: string): Promise<boolean> {
         if (navigator.clipboard && window.isSecureContext) {
@@ -301,164 +251,6 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
           });
           wrap.appendChild(btn);
         });
-      }
-
-      let cancelNavMagnet: (() => void) | undefined;
-
-      function setActiveNav() {
-        const section = window.location.pathname.split("/")[1];
-        document.querySelectorAll<HTMLElement>("[data-nav]").forEach((link) => {
-          link.classList.toggle("active", link.dataset.nav === section);
-        });
-      }
-
-      function initNavMagnet() {
-        const group = document.querySelector<HTMLElement>(".nav-group");
-        if (!group || group.dataset.magnetBound) return;
-        group.dataset.magnetBound = "1";
-
-        let cachedCenterX = 0;
-        let cachedCenterY = 0;
-        let isPulling = false;
-        let rafId = 0;
-        let pendingX = 0;
-        let pendingY = 0;
-
-        function refreshActiveMetrics() {
-          const activeTab = group?.querySelector<HTMLElement>(".nav-link.active");
-          if (!activeTab) return null;
-          const rect = activeTab.getBoundingClientRect();
-          cachedCenterX = rect.left + rect.width / 2;
-          cachedCenterY = rect.top + rect.height / 2;
-          return activeTab;
-        }
-
-        group.addEventListener("pointerenter", (e) => {
-          if (e.pointerType !== "mouse") return;
-          refreshActiveMetrics();
-        });
-
-        group.addEventListener("pointermove", (e) => {
-          if (e.pointerType !== "mouse") return;
-          const activeTab = group.querySelector<HTMLElement>(".nav-link.active");
-          const pill = activeTab?.querySelector<HTMLElement>(".nav-bg-pill");
-          if (!activeTab || !pill) return;
-
-          const hoveredLink = (e.target as HTMLElement).closest(".nav-link");
-          if (!hoveredLink || hoveredLink === activeTab) {
-            if (isPulling) {
-              isPulling = false;
-              if (rafId) {
-                cancelAnimationFrame(rafId);
-                rafId = 0;
-              }
-              pill.style.removeProperty("transition");
-              pill.style.removeProperty("transform");
-            }
-            return;
-          }
-
-          if (!isPulling) {
-            refreshActiveMetrics();
-            isPulling = true;
-            pill.style.transition = "transform 60ms linear";
-          }
-
-          pendingX = e.clientX;
-          pendingY = e.clientY;
-          if (!rafId) {
-            rafId = requestAnimationFrame(() => {
-              rafId = 0;
-              if (!isPulling) return;
-              const dx = Math.max(-7, Math.min(7, (pendingX - cachedCenterX) * 0.08));
-              const dy = Math.max(-2, Math.min(2, (pendingY - cachedCenterY) * 0.12));
-              pill.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
-            });
-          }
-        });
-
-        cancelNavMagnet = () => {
-          isPulling = false;
-          if (rafId) {
-            cancelAnimationFrame(rafId);
-            rafId = 0;
-          }
-          const pill = group.querySelector<HTMLElement>(".active .nav-bg-pill");
-          pill?.style.removeProperty("transition");
-          pill?.style.removeProperty("transform");
-        };
-
-        group.addEventListener("pointerleave", cancelNavMagnet);
-      }
-
-      const supportsScrollTimeline =
-        typeof CSS !== "undefined" &&
-        typeof CSS.supports === "function" &&
-        CSS.supports("animation-timeline", "scroll(root)");
-
-      let scrollNavigation: AbortSignal | null = null;
-      let cachedMaxScroll = 0;
-      let cachedIsScrollable = false;
-      let cachedIsDetail = false;
-      let scrollRafId = 0;
-      let lastTopVisible: boolean | null = null;
-      let lastBottomVisible: boolean | null = null;
-
-      function measureScrollMetrics() {
-        if (scrollNavigation) return;
-        const path = window.location.pathname;
-        cachedIsDetail =
-          (path.startsWith("/writing/") && path.length > "/writing/".length) ||
-          (path.startsWith("/projects/") && path.length > "/projects/".length);
-        cachedMaxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-        cachedIsScrollable = cachedMaxScroll > 24;
-
-        const progress = document.getElementById("scroll-progress");
-        const blurTop = document.getElementById("scroll-blur-top");
-        const blurBottom = document.getElementById("scroll-blur-bottom");
-
-        if (progress) {
-          progress.hidden = !(cachedIsDetail && cachedIsScrollable);
-        }
-        if (blurTop) {
-          blurTop.hidden = !cachedIsScrollable;
-        }
-        if (blurBottom) {
-          blurBottom.hidden = !cachedIsScrollable;
-        }
-        lastTopVisible = null;
-        lastBottomVisible = null;
-        applyScrollFrame();
-      }
-
-      function applyScrollFrame() {
-        scrollRafId = 0;
-        if (scrollNavigation) return;
-        const y = window.scrollY;
-        const progress = document.getElementById("scroll-progress");
-        const blurTop = document.getElementById("scroll-blur-top");
-        const blurBottom = document.getElementById("scroll-blur-bottom");
-
-        if (progress && cachedIsDetail && cachedIsScrollable && !supportsScrollTimeline) {
-          const ratio = cachedMaxScroll > 0 ? Math.min(1, Math.max(0, y / cachedMaxScroll)) : 0;
-          progress.style.transform = `scale3d(${ratio.toFixed(4)}, 1, 1)`;
-        }
-        const topVisible = cachedIsScrollable && y > 16;
-        if (blurTop && topVisible !== lastTopVisible) {
-          lastTopVisible = topVisible;
-          blurTop.classList.toggle("visible", topVisible);
-        }
-        const bottomVisible = cachedIsScrollable && y < cachedMaxScroll - 16;
-        if (blurBottom && bottomVisible !== lastBottomVisible) {
-          lastBottomVisible = bottomVisible;
-          blurBottom.classList.toggle("visible", bottomVisible);
-        }
-      }
-
-      function scheduleScrollFrame() {
-        if (!scrollRafId) {
-          scrollRafId = requestAnimationFrame(applyScrollFrame);
-        }
       }
 
       function initRevealCleanup() {
@@ -612,21 +404,6 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
         }
       }
 
-      function hideScrollBlurs() {
-        const blurTop = document.getElementById("scroll-blur-top");
-        const blurBottom = document.getElementById("scroll-blur-bottom");
-        if (blurTop) {
-          blurTop.classList.remove("visible");
-          blurTop.hidden = true;
-        }
-        if (blurBottom) {
-          blurBottom.classList.remove("visible");
-          blurBottom.hidden = true;
-        }
-        lastTopVisible = null;
-        lastBottomVisible = null;
-      }
-
       // One-time global listeners
       if (!(window as any).__portfolioInit) {
         (window as any).__portfolioInit = true;
@@ -683,12 +460,6 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
           });
         }
 
-        function restoreScrollEffects(signal: AbortSignal) {
-          if (scrollNavigation !== signal) return;
-          scrollNavigation = null;
-          requestAnimationFrame(measureScrollMetrics);
-        }
-
         document.addEventListener("astro:before-preparation", (event) => {
           const { signal } = event;
           // Name only matched elements so everything else rides the root fade.
@@ -716,9 +487,7 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
           };
 
           cancelNavMagnet?.();
-          scrollNavigation = signal;
-          signal.addEventListener("abort", () => restoreScrollEffects(signal), { once: true });
-          hideScrollBlurs();
+          pauseScrollEffects(signal);
         });
 
         document.addEventListener("astro:before-swap", ({ signal, viewTransition }) => {
@@ -727,19 +496,7 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
           viewTransition.ready.then(promoteGroupsToTransforms).catch(() => {});
         });
 
-        document.addEventListener("keydown", (e) => {
-          if (e.metaKey || e.ctrlKey || e.altKey) return;
-          const tag = document.activeElement?.tagName;
-          if (tag === "INPUT" || tag === "TEXTAREA") return;
-
-          const key = e.key.toLowerCase();
-          if (key === "h" && window.location.pathname !== "/") navigate("/");
-          if (key === "p" && window.location.pathname !== "/projects") navigate("/projects");
-          if (key === "w" && window.location.pathname !== "/writing") navigate("/writing");
-          if (key === "a" && window.location.pathname !== "/about") navigate("/about");
-          if (key === "t") toggleTheme();
-        });
-
+        bindShortcuts(navigate, toggleTheme);
         window.addEventListener("resize", measureScrollMetrics);
         window.addEventListener("scroll", scheduleScrollFrame, { passive: true });
       }
@@ -756,7 +513,7 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
         bindGlobalControls();
         initCodeCopyButtons();
         initRevealCleanup();
-        if (!scrollNavigation) requestAnimationFrame(measureScrollMetrics);
+        requestAnimationFrame(measureScrollMetrics);
       });
     </script>
   </body>

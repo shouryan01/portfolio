@@ -1,6 +1,6 @@
 # Agent Instructions
 
-Personal portfolio and blog built with **Astro 7** (Vite 8), **plain CSS**, and **Markdown Content Collections**, deployed statically to **Cloudflare Pages**.
+Personal portfolio and blog built with **Astro 7** (Vite 8), **plain CSS**, and **Markdown Content Collections**, deployed statically to **Cloudflare Workers**.
 
 ## Commands
 
@@ -22,4 +22,4 @@ Personal portfolio and blog built with **Astro 7** (Vite 8), **plain CSS**, and 
 
 - Keep public pages zero-framework-JS (no React, no Tailwind); rely on native CSS and small progressive-enhancement scripts.
 - Preserve `prefers-reduced-motion: reduce` fallbacks and bot-safe email assembly in `BaseLayout.astro`.
-- Run `pnpm build` before committing or deploying to Cloudflare Pages (`dist/`).
+- Run `pnpm build` before committing or deploying to Cloudflare Workers (`dist/`).
