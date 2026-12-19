@@ -89,13 +89,13 @@ export function initNavMagnet() {
 const shortcuts = new Map([["h", "/"], ["p", "/projects"], ["w", "/writing"], ["a", "/about"]]);
 
 export function bindShortcuts(navigate: (path: string) => void, toggleTheme: () => void) {
-  // A keyboard shortcut can make a previously clicked link match :focus-visible.
-  let clickedLink: HTMLAnchorElement | null = null;
+  // A keyboard shortcut can make a previously clicked control match :focus-visible.
+  let clickedControl: HTMLElement | null = null;
   document.addEventListener("click", (event) => {
-    const link = event.target instanceof Element ? event.target.closest("a") : null;
-    clickedLink = event.detail > 0 && link === document.activeElement ? link : null;
+    const control = event.target instanceof Element ? event.target.closest<HTMLElement>("a, button, summary") : null;
+    clickedControl = event.detail > 0 && control === document.activeElement ? control : null;
   }, true);
-  document.addEventListener("focusout", () => { clickedLink = null; });
+  document.addEventListener("focusout", () => { clickedControl = null; });
 
   document.addEventListener("keydown", (e) => {
     if (e.defaultPrevented || e.repeat || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -103,13 +103,13 @@ export function bindShortcuts(navigate: (path: string) => void, toggleTheme: () 
     if (active instanceof HTMLElement && (active.isContentEditable || active.matches("input, textarea, select"))) return;
 
     const key = e.key.toLowerCase();
-    if (key === "t") {
-      if (clickedLink && active === clickedLink) clickedLink.blur();
-      return toggleTheme();
-    }
     const path = shortcuts.get(key);
+    if (key !== "t" && !path) return;
+
+    if (clickedControl && active === clickedControl) clickedControl.blur();
+    if (key === "t") return toggleTheme();
     if (!path || path === (location.pathname.replace(/\/+$/, "") || "/")) return;
-    if (active instanceof HTMLElement && active.closest(".topbar")) active.blur();
+    if (active instanceof HTMLElement && active.closest(".topbar, .footer")) active.blur();
     navigate(path);
   });
 }

@@ -20,6 +20,7 @@ const projects = (await getCollection("projects")).sort((a, b) => a.data.order -
             <span class="row-title">{p.data.title}</span>
             <span class="row-desc">{p.data.desc}</span>
           </div>
+          <span class="row-meta">{p.data.year}</span>
         </a>
       ))}
     </div>

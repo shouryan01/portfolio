@@ -1,5 +1,6 @@
 ---
 import { ClientRouter } from "astro:transitions";
+import LeafVines from "../components/LeafVines.astro";
 import { siteConfig } from "../site.config";
 import "../styles/global.css";
 
@@ -171,11 +172,14 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
       )}
     </div>
 
+    <LeafVines />
+
     <script>
       import { navigate } from "astro:transitions/client";
       import { renderThemeIcon, toggleTheme } from "../scripts/theme";
       import { bindShortcuts, cancelNavMagnet, initNavMagnet, setActiveNav } from "../scripts/navigation";
       import { measureScrollMetrics, scheduleScrollFrame, pauseScrollEffects, restoreScrollEffects } from "../scripts/scroll";
+      import { initVines } from "../scripts/vines";
 
       async function copyText(text: string): Promise<boolean> {
         if (navigator.clipboard && window.isSecureContext) {
@@ -344,7 +348,7 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
           const title = row?.querySelector<HTMLElement>(".row-title");
           if (title) elements.set(section === "/writing" ? "vt-article-title" : "vt-project-title", title);
           const meta = row?.querySelector<HTMLElement>(".row-meta");
-          if (meta && section === "/writing") elements.set("vt-article-meta", meta);
+          if (meta) elements.set(section === "/writing" ? "vt-article-meta" : "vt-project-meta", meta);
         }
 
         return elements;
@@ -355,8 +359,8 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
       // transform so the whole morph runs on the compositor.
       // Modes must match the image-sizing rules in global.css (View Transitions API).
       const FILL_GROUPS = new Set(["nav-pill", "portrait-photo"]);
-      const HEIGHT_GROUPS = new Set(["vt-article-meta"]);
-      const SKIP_GROUPS = new Set(["root", "topbar"]);
+      const HEIGHT_GROUPS = new Set(["vt-article-meta", "vt-project-meta"]);
+      const SKIP_GROUPS = new Set(["root", "topbar", "vines-layer"]);
 
       function promoteGroupsToTransforms() {
         if (
@@ -513,6 +517,7 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
         bindGlobalControls();
         initCodeCopyButtons();
         initRevealCleanup();
+        initVines();
         requestAnimationFrame(measureScrollMetrics);
       });
     </script>

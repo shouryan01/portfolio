@@ -5,9 +5,16 @@ import Portrait from "../components/Portrait.astro";
 import { siteConfig } from "../site.config";
 import { formatMonthYear, getYear } from "../utils/date";
 
-const projects = (await getCollection("projects"))
-  .sort((a, b) => a.data.order - b.data.order)
-  .slice(0, siteConfig.home.projectsLimit);
+const allProjects = await getCollection("projects");
+const projectsById = new Map(allProjects.map((p) => [p.id, p]));
+const featuredProjects = siteConfig.home.featuredProjects
+  .map((id) => projectsById.get(id))
+  .filter((p): p is (typeof allProjects)[number] => Boolean(p));
+const projects = (
+  featuredProjects.length > 0
+    ? featuredProjects
+    : [...allProjects].sort((a, b) => a.data.order - b.data.order)
+).slice(0, siteConfig.home.projectsLimit);
 
 const recentArticles = (await getCollection("writing"))
   .filter((a) => !a.data.draft && getYear(a.data.date) === siteConfig.writing.currentYear)
@@ -32,9 +39,11 @@ const personJsonLd = {
       {siteConfig.home.intro && <p class="hero-subtitle reveal" style="--d:1">{siteConfig.home.intro}</p>}
     </div>
 
-    {siteConfig.portrait && <a href="/about" class="reveal" style="--d:1" title="About me">
-      <Portrait />
-    </a>}
+    {siteConfig.portrait && (
+      <a href="/about" class="portrait-link reveal" style="--d:1" aria-label="About me">
+        <Portrait />
+      </a>
+    )}
   </section>
 
   {recentArticles.length > 0 && (
@@ -74,9 +83,38 @@ const personJsonLd = {
             <div class="row-main">
               <span class="row-title">{p.data.title}</span>
             </div>
+            <span class="row-meta">{p.data.year}</span>
           </a>
         ))}
       </div>
     </section>
   )}
 </BaseLayout>
+
+<style>
+  .portrait-link {
+    display: inline-block;
+    width: fit-content;
+    border-radius: 12px;
+  }
+
+  .portrait-link:hover :global(.portrait),
+  .portrait-link:focus-visible :global(.portrait) {
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.22);
+    filter: contrast(1.03) brightness(1.02);
+  }
+
+  .portrait-link:active :global(.portrait) {
+    transform: scale(0.97);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .portrait-link:hover :global(.portrait),
+    .portrait-link:focus-visible :global(.portrait),
+    .portrait-link:active :global(.portrait) {
+      transform: none;
+    }
+  }
+</style>

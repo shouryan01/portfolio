@@ -28,7 +28,7 @@ const { Content } = await render(project);
     <header class="article-header">
       <h1 class="article-title" data-vt-element="vt-project-title">{project.data.title}</h1>
       <div class="article-meta">
-        <span>{project.data.year}</span>
+        <span data-vt-element="vt-project-meta">{project.data.year}</span>
         {project.data.liveUrl && (
           <>
             <span>·</span>

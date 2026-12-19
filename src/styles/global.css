@@ -185,6 +185,19 @@ button {
   animation: none;
 }
 
+::view-transition-group(vines-layer) {
+  animation: none;
+  z-index: 4;
+}
+
+::view-transition-old(vines-layer) {
+  display: none;
+}
+
+::view-transition-new(vines-layer) {
+  animation: none;
+}
+
 ::view-transition-group(nav-pill) {
   animation-duration: 280ms;
   animation-timing-function: var(--ease-spring);
@@ -242,7 +255,9 @@ button {
 }
 
 ::view-transition-old(vt-article-meta),
-::view-transition-new(vt-article-meta) {
+::view-transition-new(vt-article-meta),
+::view-transition-old(vt-project-meta),
+::view-transition-new(vt-project-meta) {
   height: 100%;
   width: auto;
 }
@@ -1144,6 +1159,21 @@ details.archive-details[open] .archive-chevron {
   color: var(--fg-secondary);
 }
 
+.prose a {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition:
+    text-decoration-color 120ms ease,
+    color 100ms ease;
+}
+
+.prose a:hover {
+  text-decoration-color: var(--fg);
+}
+
 .prose h2 {
   font-size: 1.125rem;
   font-weight: 600;
@@ -1158,6 +1188,14 @@ details.archive-details[open] .archive-chevron {
   margin: 1.5em 0;
   color: var(--fg-secondary);
   font-style: italic;
+}
+
+.prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1.5em 0;
+  border-radius: 10px;
 }
 
 .prose pre {
@@ -1409,5 +1447,132 @@ details.archive-details[open] .archive-chevron {
   .check-path {
     animation: none;
     stroke-dashoffset: 0;
+  }
+}
+
+/* ==========================================================================
+   Leaf Trigger & Growing Vines Overlay
+   ========================================================================== */
+.vines-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 38;
+  view-transition-name: vines-layer;
+}
+
+.vines-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  display: block;
+}
+
+.leaf-toggle {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  color: #5c7d5f;
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid transparent;
+  transition:
+    color 220ms var(--ease-out-expo),
+    border-color 220ms var(--ease-out-expo),
+    background-color 220ms var(--ease-out-expo),
+    transform 280ms var(--ease-spring);
+}
+
+[data-theme="dark"] .leaf-toggle {
+  color: #79a17c;
+}
+
+.leaf-toggle svg {
+  width: 20px;
+  height: 20px;
+  transition: transform 360ms var(--ease-spring);
+}
+
+.leaf-toggle .leaf-blade {
+  fill: currentColor;
+  fill-opacity: 0.16;
+  transition: fill-opacity 240ms var(--ease-out-expo);
+}
+
+.leaf-toggle .leaf-vein {
+  stroke-width: 1.15;
+  opacity: 0.72;
+}
+
+.leaf-toggle:hover {
+  color: #466c49;
+  border-color: color-mix(in srgb, currentColor 22%, transparent);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+}
+
+[data-theme="dark"] .leaf-toggle:hover {
+  color: #93be96;
+}
+
+.leaf-toggle:hover svg {
+  transform: rotate(-10deg) scale(1.06);
+}
+
+.leaf-toggle:active {
+  transform: scale(0.9);
+}
+
+.leaf-toggle.is-grown {
+  color: #3f6642;
+  border-color: color-mix(in srgb, currentColor 28%, transparent);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+}
+
+[data-theme="dark"] .leaf-toggle.is-grown {
+  color: #96c499;
+}
+
+.leaf-toggle.is-grown .leaf-blade {
+  fill-opacity: 0.34;
+}
+
+.leaf-toggle.is-grown svg {
+  transform: rotate(-16deg) scale(1.04);
+}
+
+@media (pointer: coarse) {
+  .leaf-toggle {
+    width: 40px;
+    height: 40px;
+    right: max(14px, env(safe-area-inset-right));
+    bottom: max(14px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaf-toggle,
+  .leaf-toggle svg,
+  .leaf-toggle .leaf-blade {
+    transition-duration: 1ms;
+  }
+  .leaf-toggle:hover svg,
+  .leaf-toggle.is-grown svg {
+    transform: none;
+  }
+}
+
+@media print {
+  .vines-layer {
+    display: none;
   }
 }
