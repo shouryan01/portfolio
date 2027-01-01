@@ -1,7 +1,7 @@
 export const siteConfig = {
   name: "Shouryan Nikam",
-  tagline: "Software engineer & photographer.",
-  description: "Software engineer & photographer.",
+  tagline: "Software Engineer & Tinkerer.",
+  description: "Software Engineer & Tinkerer.",
   email: {
     user: "shouryan.nikam1",
     domain: "gmail.com"
@@ -10,14 +10,12 @@ export const siteConfig = {
     github: "https://www.github.com/shouryan01",
     linkedin: "https://www.linkedin.com/in/shouryannikam",
     photos: "https://photos.shouryannikam.com/",
-    books: "https://app.thestorygraph.com/profile/shouryannikam",
-    movies: "https://letterboxd.com/shouryannikam/films/",
-    games: "https://backloggd.com/u/shouryannikam/games/",
-    shows: "https://serializd.com/user/shouryannikam/shows"
+    instagram: "http://instagram.com/shouryannikam",
+    achriom: "https://www.achriom.com/shouryannikam"
   },
   portrait: "/portrait.webp",
   home: {
-    intro: "Building fast, minimal software and local-first tools.",
+    intro: "I like to build fast & minimal software",
     featuredProjects: ["kiku", "fin", "dhyana"],
     projectsLimit: 3,
     writingLimit: 4
@@ -28,8 +26,6 @@ export const siteConfig = {
     currentYear: new Date().getUTCFullYear()
   },
   about: {
-    bio: "I'm a software engineer who likes building fast, minimal tools—mostly around open-source software, local-first apps, and on-device ML.",
-    now: "Right now I'm working on Kiku, Fin, Dhyāna, and Omnilog.",
-    photographyNote: "I share photos and camera EXIF notes at"
+    bio: "I'm a Software Engineer who likes to play with the latest shiniest thing that's trending. I prefer things that are fast, free, OSS and run locally. Trying to post more and build in public now."
   }
 } as const;

@@ -1,6 +1,6 @@
 ---
 import { ClientRouter } from "astro:transitions";
-import LeafVines from "../components/LeafVines.astro";
+import interLatin from "../assets/fonts/inter-latin.woff2?url";
 import { siteConfig } from "../site.config";
 import "../styles/global.css";
 
@@ -22,7 +22,7 @@ const {
   jsonLd
 } = Astro.props;
 
-const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
+const canonicalUrl = new URL(Astro.url.pathname.replace(/(.)\/$/, "$1"), Astro.site);
 
 const emailUserB64 = Buffer.from(siteConfig.email.user).toString("base64");
 const emailDomainB64 = Buffer.from(siteConfig.email.domain).toString("base64");
@@ -51,12 +51,7 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
     )}
     <title>{title}</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin />
     <ClientRouter />
     {cfAnalyticsToken && (
       <script
@@ -172,14 +167,11 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
       )}
     </div>
 
-    <LeafVines />
-
     <script>
       import { navigate } from "astro:transitions/client";
       import { renderThemeIcon, toggleTheme } from "../scripts/theme";
       import { bindShortcuts, cancelNavMagnet, initNavMagnet, setActiveNav } from "../scripts/navigation";
       import { measureScrollMetrics, scheduleScrollFrame, pauseScrollEffects, restoreScrollEffects } from "../scripts/scroll";
-      import { initVines } from "../scripts/vines";
 
       async function copyText(text: string): Promise<boolean> {
         if (navigator.clipboard && window.isSecureContext) {
@@ -355,12 +347,14 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
       }
 
       // Native group animations tween width/height, which runs on the main thread
-      // and drops frames in Safari. Rewrite them to a fixed size plus a scale
-      // transform so the whole morph runs on the compositor.
+      // and drops frames in Safari. Rewrite them to transform-only keyframes so the
+      // whole morph runs on the compositor. Do not add any other property, not even a
+      // constant one: WebKit then restyles the page on every frame. The group already
+      // has its final size, and global.css sets transform-origin.
       // Modes must match the image-sizing rules in global.css (View Transitions API).
       const FILL_GROUPS = new Set(["nav-pill", "portrait-photo"]);
       const HEIGHT_GROUPS = new Set(["vt-article-meta", "vt-project-meta"]);
-      const SKIP_GROUPS = new Set(["root", "topbar", "vines-layer"]);
+      const SKIP_GROUPS = new Set(["root", "topbar"]);
 
       function promoteGroupsToTransforms() {
         if (
@@ -392,20 +386,31 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
             ) {
               continue;
             }
-            if (oldW === newW && oldH === newH) continue;
 
             let sx = oldW / newW;
             let sy = oldH / newH;
             if (HEIGHT_GROUPS.has(name)) sx = sy;
             else if (!FILL_GROUPS.has(name)) sy = sx;
 
-            const size = { width: `${newW}px`, height: `${newH}px`, transformOrigin: "0 0" };
             effect.setKeyframes([
-              { offset: 0, easing: from.easing, ...size, transform: `${from.transform} scale(${sx}, ${sy})` },
-              { offset: 1, easing: to.easing, ...size, transform: `${to.transform} scale(1, 1)` }
+              { offset: 0, easing: from.easing, transform: `${from.transform} scale(${sx}, ${sy})` },
+              { offset: 1, easing: to.easing, transform: `${to.transform} scale(1, 1)` }
             ]);
           } catch {}
         }
+      }
+
+      function isOnScreen(element: Element) {
+        const rect = element.getBoundingClientRect();
+        return rect.width > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
+      }
+
+      // On a scrolled page the nav is off-screen. Without a name, its pill fades
+      // in place instead of flying across the page.
+      function syncNavPillName() {
+        document.querySelectorAll<HTMLElement>(".nav-bg-pill").forEach((pill) => {
+          pill.style.viewTransitionName = pill.closest(".active") && !isOnScreen(pill) ? "none" : "";
+        });
       }
 
       // One-time global listeners
@@ -466,7 +471,7 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
 
         document.addEventListener("astro:before-preparation", (event) => {
           const { signal } = event;
-          // Name only matched elements so everything else rides the root fade.
+          // Name only matched, visible elements so everything else rides the root fade.
           const load = event.loader;
           event.loader = async () => {
             await load();
@@ -482,12 +487,13 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
             const incoming = sharedElements(event.newDocument, to, from);
             for (const [name, outgoing] of sharedElements(document, from, to)) {
               const match = incoming.get(name);
-              if (!match) continue;
+              if (!match || !isOnScreen(outgoing)) continue;
               for (const element of [outgoing, match]) {
                 element.style.viewTransitionName = name;
                 element.setAttribute("data-vt-captured", "");
               }
             }
+            syncNavPillName();
           };
 
           cancelNavMagnet?.();
@@ -509,6 +515,13 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
         setActiveNav();
         // Wrap code blocks before the new-state snapshot, so layout does not shift mid-transition.
         initCodeCopyButtons();
+        // Scroll is restored by now, so drop names that would morph to an off-screen target.
+        document.querySelectorAll<HTMLElement>("[data-vt-captured]").forEach((element) => {
+          if (isOnScreen(element)) return;
+          element.style.removeProperty("view-transition-name");
+          element.removeAttribute("data-vt-captured");
+        });
+        syncNavPillName();
       });
 
       document.addEventListener("astro:page-load", () => {
@@ -517,7 +530,6 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
         bindGlobalControls();
         initCodeCopyButtons();
         initRevealCleanup();
-        initVines();
         requestAnimationFrame(measureScrollMetrics);
       });
     </script>
