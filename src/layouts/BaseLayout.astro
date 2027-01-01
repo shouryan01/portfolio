@@ -1,5 +1,6 @@
 ---
 import { ClientRouter } from "astro:transitions";
+import interLatin from "../assets/fonts/inter-latin.woff2?url";
 import LeafVines from "../components/LeafVines.astro";
 import { siteConfig } from "../site.config";
 import "../styles/global.css";
@@ -51,12 +52,7 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
     )}
     <title>{title}</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin />
     <ClientRouter />
     {cfAnalyticsToken && (
       <script
