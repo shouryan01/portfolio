@@ -355,8 +355,10 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
       }
 
       // Native group animations tween width/height, which runs on the main thread
-      // and drops frames in Safari. Rewrite them to a fixed size plus a scale
-      // transform so the whole morph runs on the compositor.
+      // and drops frames in Safari. Rewrite them to transform-only keyframes so the
+      // whole morph runs on the compositor. Do not add any other property, not even a
+      // constant one: WebKit then restyles the page on every frame. The group already
+      // has its final size, and global.css sets transform-origin.
       // Modes must match the image-sizing rules in global.css (View Transitions API).
       const FILL_GROUPS = new Set(["nav-pill", "portrait-photo"]);
       const HEIGHT_GROUPS = new Set(["vt-article-meta", "vt-project-meta"]);
@@ -392,17 +394,15 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
             ) {
               continue;
             }
-            if (oldW === newW && oldH === newH) continue;
 
             let sx = oldW / newW;
             let sy = oldH / newH;
             if (HEIGHT_GROUPS.has(name)) sx = sy;
             else if (!FILL_GROUPS.has(name)) sy = sx;
 
-            const size = { width: `${newW}px`, height: `${newH}px`, transformOrigin: "0 0" };
             effect.setKeyframes([
-              { offset: 0, easing: from.easing, ...size, transform: `${from.transform} scale(${sx}, ${sy})` },
-              { offset: 1, easing: to.easing, ...size, transform: `${to.transform} scale(1, 1)` }
+              { offset: 0, easing: from.easing, transform: `${from.transform} scale(${sx}, ${sy})` },
+              { offset: 1, easing: to.easing, transform: `${to.transform} scale(1, 1)` }
             ]);
           } catch {}
         }

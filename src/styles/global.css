@@ -161,12 +161,28 @@ button {
 ::view-transition-group(*) {
   animation-duration: 260ms;
   animation-timing-function: var(--ease-out-expo);
+  /* promoteGroupsToTransforms() scales from the top-left corner. */
+  transform-origin: 0 0;
 }
 
+/* The browser's own cross-fade also animates mix-blend-mode, which Safari cannot
+   run on the compositor. Set the blend mode once and animate opacity only. */
 ::view-transition-old(*),
 ::view-transition-new(*) {
-  animation-duration: 260ms;
-  animation-timing-function: var(--ease-out-expo);
+  mix-blend-mode: plus-lighter;
+}
+
+::view-transition-old(*) {
+  animation: 260ms var(--ease-out-expo) both fadeOutRoot;
+}
+
+::view-transition-new(*) {
+  animation: 260ms var(--ease-out-expo) both fadeInRoot;
+}
+
+/* The root group does not move, but its default animation ticks every frame. */
+::view-transition-group(root) {
+  animation: none;
 }
 
 ::view-transition-old(root) {
