@@ -12,11 +12,15 @@ Copy-paste-ready reference distilled from a zero-framework Astro 7 (`<ClientRout
 1. **Pick one driver.** Do not combine Astro's `<ClientRouter />` with CSS `@view-transition { navigation: auto; }`.
 2. **Every `view-transition-name` must be unique per snapshot.** Duplicate names silently abort the entire transition.
 3. **Never name one-sided elements.** Assign `view-transition-name` only when both outgoing and incoming documents contain a match; everything else rides the root fade.
-4. **Never animate `width`/`height` on Safari morphs.** Rewrite `::view-transition-group(*)` animations to fixed target size + `scale()` after `viewTransition.ready`.
+4. **Animate only `transform` and `opacity`.** Rewrite `::view-transition-group(*)` animations to transform-only keyframes after `viewTransition.ready`. Leave out `width`, `height`, and `transform-origin` even when they are constant: WebKit restyles the page every frame if a keyframe contains any property it cannot accelerate.
 5. **Keep JS scale modes and CSS snapshot sizing in sync.** If a group is in `HEIGHT_GROUPS` without `height: 100%; width: auto;`, snapshots crop or stretch.
 6. **Guard global listeners.** Module scripts re-run across soft navigations unless guarded (`window.__vtLifecycleBound`, `window.__portfolioInit`).
 7. **Prepare the new DOM before the new snapshot.** In Astro, run active-nav updates and DOM wrappers (e.g. code-block copy buttons) in `astro:after-swap`, not only `astro:page-load`.
-8. **Respect reduced motion.** Collapse all `::view-transition-*` durations to `1ms !important` under `prefers-reduced-motion: reduce`.
+8. **Use `cubic-bezier()` with values from 0 to 1 for transition easing.** Safari runs `linear()` easing on the main thread (27.3 and older), and overshooting `cubic-bezier()` curves before 27.3.
+9. **Skip off-screen pairs.** On a scrolled page, a matched title or nav pill flies in from thousands of pixels away. Let it ride the root fade.
+10. **Do not set `scrollbar-width` on `<html>` for WebKit.** It crashed WebKit 27.2 (Playwright build) when a transition opened a tall page. Scope it with `@supports not selector(::-webkit-scrollbar)`.
+11. **Serve internal links without redirects.** Match the link format, `trailingSlash`, and host setting so that prefetch and navigation make one request.
+12. **Respect reduced motion.** Collapse all `::view-transition-*` durations to `1ms !important` under `prefers-reduced-motion: reduce`.
 
 ## 1. CSS Foundation
 
@@ -49,11 +53,30 @@ Copy-paste-ready reference distilled from a zero-framework Astro 7 (`<ClientRout
   background: var(--bg);
 }
 
-::view-transition-group(*),
-::view-transition-old(*),
-::view-transition-new(*) {
+::view-transition-group(*) {
   animation-duration: 260ms;
   animation-timing-function: var(--ease-out-expo);
+  transform-origin: 0 0; /* promoteGroupsToTransforms() scales from this corner */
+}
+
+/* The browser's cross-fade also animates mix-blend-mode, which Safari cannot
+   accelerate. Set it once and animate opacity only. */
+::view-transition-old(*),
+::view-transition-new(*) {
+  mix-blend-mode: plus-lighter;
+}
+
+::view-transition-old(*) {
+  animation: 260ms var(--ease-out-expo) both fadeOutRoot;
+}
+
+::view-transition-new(*) {
+  animation: 260ms var(--ease-out-expo) both fadeInRoot;
+}
+
+/* The root group does not move, but its default animation ticks every frame. */
+::view-transition-group(root) {
+  animation: none;
 }
 
 ::view-transition-old(root) {
@@ -113,9 +136,9 @@ Copy-paste-ready reference distilled from a zero-framework Astro 7 (`<ClientRout
   view-transition-name: nav-pill;
 }
 
+/* No spring here: Safari runs linear() easing on the main thread. */
 ::view-transition-group(nav-pill) {
   animation-duration: 280ms;
-  animation-timing-function: var(--ease-spring);
   z-index: 2;
 }
 
@@ -317,7 +340,7 @@ function sharedElements(doc: Document, path: string, otherPath: string) {
 
 ## 5. Transform-Only Morphs for Safari
 
-Native group animations tween `width` and `height`, which drops frames on WebKit. Rewrite them once `viewTransition.ready` resolves:
+Native group animations tween `width` and `height`, which drops frames on WebKit. Rewrite them once `viewTransition.ready` resolves. Do this for groups that keep their size too, because the native keyframes still contain `width` and `height`:
 
 ```ts
 // Must stay in sync with snapshot sizing rules in CSS.
@@ -350,8 +373,7 @@ function promoteGroupsToTransforms() {
       const newH = parseFloat(to.height);
       if (
         !from.transform || !to.transform || to.transform === "none" ||
-        ![oldW, oldH, newW, newH].every((n) => Number.isFinite(n) && n > 0) ||
-        (oldW === newW && oldH === newH)
+        ![oldW, oldH, newW, newH].every((n) => Number.isFinite(n) && n > 0)
       ) {
         continue;
       }
@@ -361,10 +383,10 @@ function promoteGroupsToTransforms() {
       if (HEIGHT_GROUPS.has(match[1])) sx = sy;
       else if (!FILL_GROUPS.has(match[1])) sy = sx;
 
-      const size = { width: `${newW}px`, height: `${newH}px`, transformOrigin: "0 0" };
+      // Transform only. The group already has its final size from the browser.
       effect.setKeyframes([
-        { offset: 0, easing: from.easing, ...size, transform: `${from.transform} scale(${sx}, ${sy})` },
-        { offset: 1, easing: to.easing, ...size, transform: `${to.transform} scale(1, 1)` }
+        { offset: 0, easing: from.easing, transform: `${from.transform} scale(${sx}, ${sy})` },
+        { offset: 1, easing: to.easing, transform: `${to.transform} scale(1, 1)` }
       ]);
     } catch {}
   }
@@ -478,6 +500,18 @@ document.addEventListener("astro:before-preparation", (ev: any) => {
 ## 8. Putting the Lifecycle Together (Astro)
 
 ```ts
+function isOnScreen(element: Element) {
+  const rect = element.getBoundingClientRect();
+  return rect.width > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
+}
+
+// Without a name, an off-screen pill fades in place instead of flying across the page.
+function syncNavPillName() {
+  document.querySelectorAll<HTMLElement>(".nav-bg-pill").forEach((pill) => {
+    pill.style.viewTransitionName = pill.closest(".active") && !isOnScreen(pill) ? "none" : "";
+  });
+}
+
 if (!(window as any).__portfolioInit) {
   (window as any).__portfolioInit = true;
 
@@ -500,12 +534,13 @@ if (!(window as any).__portfolioInit) {
       const incoming = sharedElements(event.newDocument, to, from);
       for (const [name, outgoing] of sharedElements(document, from, to)) {
         const match = incoming.get(name);
-        if (!match) continue;
+        if (!match || !isOnScreen(outgoing)) continue;
         for (const el of [outgoing, match]) {
           el.style.viewTransitionName = name;
           el.setAttribute("data-vt-captured", "");
         }
       }
+      syncNavPillName();
     };
 
     cancelNavMagnet?.(); // reset pointer-magnet transform before old snapshot
@@ -522,6 +557,13 @@ if (!(window as any).__portfolioInit) {
 document.addEventListener("astro:after-swap", () => {
   setActiveNav();
   initCodeCopyButtons(); // finalize DOM before new-state snapshot
+  // Scroll is restored by now: drop names that would morph to an off-screen target.
+  document.querySelectorAll<HTMLElement>("[data-vt-captured]").forEach((el) => {
+    if (isOnScreen(el)) return;
+    el.style.removeProperty("view-transition-name");
+    el.removeAttribute("data-vt-captured");
+  });
+  syncNavPillName();
 });
 
 document.addEventListener("astro:page-load", () => {
@@ -549,6 +591,8 @@ document.addEventListener("astro:page-load", () => {
 
 - Navigate via clicks, keyboard shortcuts, and browser back/forward (shared elements morph in both directions).
 - Rapidly double-click links mid-transition (scroll blurs recover; no stuck inline `view-transition-name`).
+- Scroll down a long article, then navigate by keyboard and with Back (nothing flies in from off-screen).
+- At `viewTransition.ready`, list `document.getAnimations()` and confirm that every `::view-transition-*` keyframe contains only `transform` or `opacity`.
 - Enter and leave Home (nav pill fades in/out instead of flying from off-screen).
 - Open a page with code blocks via soft navigation (no layout jump, no double blur-reveal).
 - Toggle dark mode, then navigate (no light-mode or default-favicon flash).
