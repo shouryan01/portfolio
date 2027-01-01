@@ -935,6 +935,9 @@ details.archive-details summary::-webkit-details-marker {
 
 @supports (interpolate-size: allow-keywords) {
   details.archive-details::details-content {
+    /* Leave room for the list group's negative margins while clipping the height. */
+    margin-inline: -10px;
+    padding-inline: 10px;
     block-size: 0;
     opacity: 0;
     overflow: hidden;
