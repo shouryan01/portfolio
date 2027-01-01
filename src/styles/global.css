@@ -76,8 +76,15 @@ html {
   scroll-behavior: smooth;
   interpolate-size: allow-keywords;
   scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
+}
+
+/* Standard scrollbar styling only where ::-webkit-scrollbar is missing (Firefox).
+   scrollbar-width on <html> crashes WebKit 27.2 when a transition opens a tall page. */
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
 }
 
 ::-webkit-scrollbar {
