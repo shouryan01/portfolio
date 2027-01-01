@@ -221,9 +221,9 @@ button {
   animation: none;
 }
 
+/* No spring here: Safari 27.3 and older run linear() easing on the main thread. */
 ::view-transition-group(nav-pill) {
   animation-duration: 280ms;
-  animation-timing-function: var(--ease-spring);
   z-index: 2;
 }
 
