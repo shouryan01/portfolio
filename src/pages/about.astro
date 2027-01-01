@@ -18,19 +18,34 @@ import { siteConfig } from "../site.config";
   </section>
 
   <section class="section prose reveal" style="--d:3">
-    {siteConfig.about.now && <><h2>Now</h2><p>{siteConfig.about.now}</p></>}
+    <h2>Now</h2>
+    <p>Right now I'm working on <a href="/projects/kiku" class="inline-link">Kiku</a>.</p>
+    <p>Outside of work, I enjoy boxing, hiking, and cooking.</p>
     <p>
-      Outside of work, I enjoy boxing, hiking, cooking, and tracking{" "}
-      <a href={siteConfig.links.movies} target="_blank" rel="noreferrer" class="inline-link">movies</a>,{" "}
-      <a href={siteConfig.links.books} target="_blank" rel="noreferrer" class="inline-link">books</a>,{" "}
-      <a href={siteConfig.links.games} target="_blank" rel="noreferrer" class="inline-link">games</a>, and{" "}
-      <a href={siteConfig.links.shows} target="_blank" rel="noreferrer" class="inline-link">shows</a>.
+      Everything I watch, read and play <a href={siteConfig.links.achriom} target="_blank" rel="noreferrer" class="inline-link">here</a>.
     </p>
 
     <h2>Photography</h2>
     <p>
-      {siteConfig.about.photographyNote}{" "}
-      <a href={siteConfig.links.photos} target="_blank" rel="noreferrer" class="inline-link">{new URL(siteConfig.links.photos).hostname}</a>.
+      I share photos at{" "}
+      <a href={siteConfig.links.photos} target="_blank" rel="noreferrer" class="inline-link">{new URL(siteConfig.links.photos).hostname}</a>
+      {" or "}
+      <a href={siteConfig.links.instagram} target="_blank" rel="noreferrer" class="inline-link instagram-link" aria-label="Instagram">
+        <svg width="1.35em" height="1.35em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="5" />
+          <circle cx="12" cy="12" r="4" />
+          <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+        </svg>
+      </a>
     </p>
   </section>
 </BaseLayout>
+
+<style>
+  .instagram-link {
+    display: inline-flex;
+    vertical-align: middle;
+    margin-inline-start: 0.3em;
+    color: #e1306c;
+  }
+</style>
