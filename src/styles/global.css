@@ -1416,7 +1416,7 @@ details.archive-details[open] .archive-chevron {
 
 @media (hover: none) {
   .code-copy-btn {
-    opacity: 0.82;
+    opacity: 1;
   }
 
   .code-wrap pre {
