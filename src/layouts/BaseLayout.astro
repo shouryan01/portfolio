@@ -408,6 +408,19 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
         }
       }
 
+      function isOnScreen(element: Element) {
+        const rect = element.getBoundingClientRect();
+        return rect.width > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
+      }
+
+      // On a scrolled page the nav is off-screen. Without a name, its pill fades
+      // in place instead of flying across the page.
+      function syncNavPillName() {
+        document.querySelectorAll<HTMLElement>(".nav-bg-pill").forEach((pill) => {
+          pill.style.viewTransitionName = pill.closest(".active") && !isOnScreen(pill) ? "none" : "";
+        });
+      }
+
       // One-time global listeners
       if (!(window as any).__portfolioInit) {
         (window as any).__portfolioInit = true;
@@ -466,7 +479,7 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
 
         document.addEventListener("astro:before-preparation", (event) => {
           const { signal } = event;
-          // Name only matched elements so everything else rides the root fade.
+          // Name only matched, visible elements so everything else rides the root fade.
           const load = event.loader;
           event.loader = async () => {
             await load();
@@ -482,12 +495,13 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
             const incoming = sharedElements(event.newDocument, to, from);
             for (const [name, outgoing] of sharedElements(document, from, to)) {
               const match = incoming.get(name);
-              if (!match) continue;
+              if (!match || !isOnScreen(outgoing)) continue;
               for (const element of [outgoing, match]) {
                 element.style.viewTransitionName = name;
                 element.setAttribute("data-vt-captured", "");
               }
             }
+            syncNavPillName();
           };
 
           cancelNavMagnet?.();
@@ -509,6 +523,13 @@ const cfAnalyticsToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN;
         setActiveNav();
         // Wrap code blocks before the new-state snapshot, so layout does not shift mid-transition.
         initCodeCopyButtons();
+        // Scroll is restored by now, so drop names that would morph to an off-screen target.
+        document.querySelectorAll<HTMLElement>("[data-vt-captured]").forEach((element) => {
+          if (isOnScreen(element)) return;
+          element.style.removeProperty("view-transition-name");
+          element.removeAttribute("data-vt-captured");
+        });
+        syncNavPillName();
       });
 
       document.addEventListener("astro:page-load", () => {
